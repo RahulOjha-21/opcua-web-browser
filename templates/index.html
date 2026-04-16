@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPC UA Tree Browser - Advanced</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-600: #0066cc;
+            --primary-700: #0052a3;
+            --primary-50: #e6f2ff;
+            --primary-100: #b3d9ff;
+            
+            --neutral-50: #f8fafc;
+            --neutral-100: #f1f5f9;
+            --neutral-200: #e2e8f0;
+            --neutral-300: #cbd5e1;
+            --neutral-400: #94a3b8;
+            --neutral-500: #64748b;
+            --neutral-600: #475569;
+            --neutral-700: #334155;
+            --neutral-800: #1e293b;
+            --neutral-900: #0f172a;
+            
+            --success-600: #16a34a;
+            --success-50: #f0fdf4;
+            --error-600: #dc2626;
+            --error-50: #fef2f2;
+            --warning-600: #ea580c;
+            --warning-50: #fff7ed;
+            --info-600: #0891b2;
+            --info-50: #ecfeff;
+            
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+        
+        [data-theme="dark"] {
+            --primary-600: #3b82f6;
+            --primary-700: #2563eb;
+            --primary-50: #1e293b;
+            --primary-100: #334155;
+            
+            --neutral-50: #1e293b;
+            --neutral-100: #334155;
+            --neutral-200: #475569;
+            --neutral-300: #64748b;
+            --neutral-400: #94a3b8;
+            --neutral-500: #cbd5e1;
+            --neutral-600: #e2e8f0;
+            --neutral-700: #f1f5f9;
+            --neutral-800: #f8fafc;
+            --neutral-900: #ffffff;
+            
+            --success-600: #22c55e;
+            --success-50: #064e3b;
+            --error-600: #ef4444;
+            --error-50: #7f1d1d;
+            --warning-600: #f97316;
+            --warning-50: #78350f;
+            --info-600: #06b6d4;
+            --info-50: #164e63;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--neutral-800);
+            line-height: 1.6;
+            transition: background 0.3s ease;
+        }
+        
+        [data-theme="dark"] body {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+        
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 24px 32px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        
+        [data-theme="dark"] .header {
+            background: var(--neutral-100);
+        }
+        
+        .header-left h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--neutral-900);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header-left .subtitle {
+            font-size: 14px;
+            color: var(--neutral-500);
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--success-50);
+            color: var(--success-600);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .status-badge.disconnected {
+            background: var(--error-50);
+            color: var(--error-600);
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success-600);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.disconnected {
+            background: var(--error-600);
+            animation: none;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .endpoint-display {
+            background: var(--neutral-100);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            color: var(--neutral-700);
+            border: 1px solid var(--neutral-200);
+            margin-top: 12px;
+            word-break: break-all;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .copy-btn {
+            padding: 4px 8px;
+            background: var(--neutral-200);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            color: var(--neutral-700);
+            transition: all 0.2s;
+        }
+        
+        .copy-btn:hover {
+            background: var(--neutral-300);
+        }
+        
+        .toolbar {
+            background: white;
+            border-radius: 16px;
+            padding: 16px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        [data-theme="dark"] .toolbar {
+            background: var(--neutral-100);
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 10px 14px 10px 40px;
+            border: 2px solid var(--neutral-200);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            background: var(--neutral-50);
+            color: var(--neutral-800);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-600);
+            box-shadow: 0 0 0 3px var(--primary-50);
+            background: white;
+        }
+        
+        [data-theme="dark"] .search-input:focus {
+            background: var(--neutral-50);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--neutral-400);
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+        }
+        
+        [data-theme="dark"] .panel {
+            background: var(--neutral-100);
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--neutral-100);
+        }
+        
+        [data-theme="dark"] .panel-header {
+            border-bottom-color: var(--neutral-200);
+        }
+        
+        .panel-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--neutral-900);
+        }
+        
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-700) 100%);
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: var(--neutral-100);
+            color: var(--neutral-700);
+            border: 1px solid var(--neutral-200);
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--neutral-200);
+        }
+        
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+        
+        .btn-icon-sm {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+        
+        .filter-dropdown {
+            position: relative;
+        }
+        
+        .filter-content {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: white;
+            border: 1px solid var(--neutral-200);
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            padding: 12px;
+            min-width: 200px;
+            z-index: 100;
+            display: none;
+        }
+        
+        [data-theme="dark"] .filter-content {
+            background: var(--neutral-200);
+            border-color: var(--neutral-300);
+        }
+        
+        .filter-content.active {
+            display: block;
+        }
+        
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        
+        .filter-option:hover {
+            background: var(--neutral-100);
+        }
+        
+        [data-theme="dark"] .filter-option:hover {
+            background: var(--neutral-300);
+        }
+        
+        .filter-option input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        .tree-container {
+            max-height: calc(100vh - 360px);
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        .tree-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .tree-container::-webkit-scrollbar-track {
+            background: var(--neutral-100);
+            border-radius: 4px;
+        }
+        
+        .tree-container::-webkit-scrollbar-thumb {
+            background: var(--neutral-300);
+            border-radius: 4px;
+        }
+        
+        .tree-container::-webkit-scrollbar-thumb:hover {
+            background: var(--neutral-400);
+        }
+        
+        ul {
+            list-style: none;
+        }
+        
+        .tree-node {
+            position: relative;
+            margin: 4px 0;
+        }
+        
+        .tree-node.hidden {
+            display: none;
+        }
+        
+        .tree-node.highlight .node-content {
+            background: var(--warning-50);
+            border-left: 3px solid var(--warning-600);
+        }
+        
+        .node-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        
+        .node-content:hover {
+            background: var(--neutral-50);
+        }
+        
+        .node-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .node-label {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .node-badge {
+            padding: 2px 8px;
+            background: var(--neutral-100);
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--neutral-600);
+        }
+        
+        [data-theme="dark"] .node-badge {
+            background: var(--neutral-200);
+        }
+        
+        .folder-node .node-content {
+            font-weight: 600;
+            color: var(--neutral-800);
+        }
+        
+        .folder-node .node-content:hover {
+            background: var(--primary-50);
+        }
+        
+        .tag-node .node-content {
+            color: var(--primary-600);
+        }
+        
+        .tag-node .node-content:hover {
+            background: var(--primary-50);
+        }
+        
+        .tag-node.active .node-content {
+            background: var(--primary-600);
+            color: white;
+        }
+        
+        .tag-node.active .node-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .node-children {
+            margin-left: 24px;
+            border-left: 2px solid var(--neutral-200);
+            padding-left: 8px;
+            margin-top: 4px;
+        }
+        
+        .details-panel {
+            position: sticky;
+            top: 20px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--neutral-400);
+        }
+        
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .empty-state-text {
+            font-size: 15px;
+        }
+        
+        .detail-row {
+            margin-bottom: 20px;
+        }
+        
+        .detail-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--neutral-500);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        
+        .detail-value {
+            font-size: 15px;
+            color: var(--neutral-800);
+            padding: 12px;
+            background: var(--neutral-50);
+            border-radius: 8px;
+            word-break: break-word;
+        }
+        
+        .detail-value.code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        
+        .value-display {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary-600);
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary-50) 0%, #ffffff 100%);
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid var(--primary-100);
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        [data-theme="dark"] .value-display {
+            background: linear-gradient(135deg, var(--neutral-200) 0%, var(--neutral-100) 100%);
+        }
+        
+        .refresh-indicator {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 12px;
+            color: var(--neutral-500);
+        }
+        
+        .write-section {
+            margin-top: 24px;
+            padding: 20px;
+            background: var(--neutral-50);
+            border-radius: 12px;
+            border: 2px dashed var(--neutral-200);
+        }
+        
+        .write-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--neutral-700);
+            margin-bottom: 12px;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .form-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 2px solid var(--neutral-200);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            background: white;
+            color: var(--neutral-800);
+        }
+        
+        [data-theme="dark"] .form-input {
+            background: var(--neutral-200);
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-600);
+            box-shadow: 0 0 0 3px var(--primary-50);
+        }
+        
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .alert-success {
+            background: var(--success-50);
+            color: var(--success-600);
+            border: 1px solid var(--success-600);
+        }
+        
+        .alert-error {
+            background: var(--error-50);
+            color: var(--error-600);
+            border: 1px solid var(--error-600);
+        }
+        
+        .alert-info {
+            background: var(--info-50);
+            color: var(--info-600);
+            border: 1px solid var(--info-600);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--neutral-200);
+            border-top-color: var(--primary-600);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            background: var(--neutral-50);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--neutral-600);
+            overflow-x: auto;
+        }
+        
+        .breadcrumb-item {
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+        
+        .breadcrumb-item:hover {
+            color: var(--primary-600);
+        }
+        
+        .breadcrumb-separator {
+            color: var(--neutral-400);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            padding: 16px;
+            background: linear-gradient(135deg, var(--neutral-50) 0%, #ffffff 100%);
+            border-radius: 10px;
+            border: 1px solid var(--neutral-200);
+        }
+        
+        [data-theme="dark"] .stat-card {
+            background: linear-gradient(135deg, var(--neutral-200) 0%, var(--neutral-100) 100%);
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: var(--neutral-500);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--neutral-900);
+            margin-top: 4px;
+        }
+        
+        .history-panel {
+            margin-top: 24px;
+            padding: 16px;
+            background: var(--neutral-50);
+            border-radius: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .history-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--neutral-700);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-item {
+            padding: 10px 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        
+        [data-theme="dark"] .history-item {
+            background: var(--neutral-200);
+        }
+        
+        .history-item:hover {
+            background: var(--primary-50);
+            transform: translateX(4px);
+        }
+        
+        .history-name {
+            font-weight: 600;
+            color: var(--neutral-800);
+        }
+        
+        .history-time {
+            color: var(--neutral-500);
+            font-size: 11px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--neutral-200);
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--neutral-500);
+            transition: all 0.2s;
+            margin-bottom: -2px;
+        }
+        
+        .tab:hover {
+            color: var(--neutral-700);
+        }
+        
+        .tab.active {
+            color: var(--primary-600);
+            border-bottom-color: var(--primary-600);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .tooltip {
+            position: relative;
+        }
+        
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 10px;
+            background: var(--neutral-900);
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            margin-bottom: 5px;
+            z-index: 1000;
+        }
+        
+        @media (max-width: 1200px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .details-panel {
+                position: static;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header-left h1 {
+                font-size: 22px;
+            }
+            
+            .panel {
+                padding: 16px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .toolbar {
+                padding: 12px;
+            }
+            
+            .content-grid {
+                gap: 12px;
+            }
+        }
+        
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow-xl);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 1000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        [data-theme="dark"] .toast {
+            background: var(--neutral-200);
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Log Modal Styling */
+        .log-filter-bar {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--neutral-200);
+            background: var(--neutral-50);
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        [data-theme="dark"] .log-filter-bar {
+            background: var(--neutral-200);
+            border-bottom-color: var(--neutral-300);
+        }
+
+        .log-filter-label {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--neutral-600);
+            margin-right: 4px;
+        }
+
+        .log-filter-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--neutral-300);
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        [data-theme="dark"] .log-filter-btn {
+            background: var(--neutral-300);
+            border-color: var(--neutral-400);
+            color: white;
+        }
+
+        .log-filter-btn:hover {
+            border-color: var(--primary-600);
+            background: var(--primary-50);
+            color: var(--primary-600);
+        }
+
+        .log-filter-btn.active {
+            background: var(--primary-600);
+            color: white;
+            border-color: var(--primary-600);
+        }
+
+        .log-entry {
+            padding: 8px 12px;
+            border-left: 3px solid transparent;
+            font-size: 12px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            line-height: 1.5;
+            margin: 2px 0;
+        }
+
+        .log-entry.hidden-log {
+            display: none;
+        }
+
+        .log-entry-info {
+            border-left-color: #e5e7eb;
+            background: #ffffff;
+            color: #111827;
+        }
+
+        [data-theme="dark"] .log-entry-info {
+            background: #f9fafb;
+            color: #1f2937;
+        }
+
+        .log-entry-warning {
+            border-left-color: #fbbf24;
+            background: #fffbeb;
+            color: #7c2d12;
+        }
+
+        [data-theme="dark"] .log-entry-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .log-entry-error {
+            border-left-color: var(--error-600);
+            background: var(--error-50);
+            color: #7f1d1d;
+        }
+
+        [data-theme="dark"] .log-entry-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        #logContent {
+            background: var(--neutral-50) !important;
+            color: var(--neutral-800) !important;
+        }
+
+        [data-theme="dark"] #logContent {
+            background: var(--neutral-100) !important;
+            color: var(--neutral-700) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <div class="header-left">
+                <h1>
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 6v6l4 2"/>
+                    </svg>
+                    OPC UA Tree Browser
+                </h1>
+                <div class="subtitle">Industrial Automation Data Explorer</div>
+                <form id="endpointForm" onsubmit="event.preventDefault()" style="margin-top:12px;display:flex;gap:10px;align-items:center;">
+                    <input id="endpointInput" type="text" class="form-input" style="min-width:260px;max-width:400px;" value="{{ opc_url }}" />
+                    <button class="btn btn-primary" type="button" id="connectBtn" onclick="connectToOPC()">Connect</button>
+                    <button class="btn btn-secondary" type="button" id="disconnectBtn" onclick="disconnectFromOPC()" style="display:none;">Disconnect</button>
+                    <button class="copy-btn" type="button" onclick="copyEndpoint()">Copy</button>
+                </form>
+            </div>
+            <div class="header-right">
+                <div class="status-badge">
+                    <span class="status-dot"></span>
+                    <span id="connectionStatus">Connected</span>
+                </div>
+                <button class="btn btn-secondary tooltip" data-tooltip="View Logs" onclick="showLogsModal()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <line x1="9" y1="9" x2="15" y2="9"/>
+                        <line x1="9" y1="15" x2="15" y2="15"/>
+                        <line x1="9" y1="12" x2="15" y2="12"/>
+                    </svg>
+                    View Logs
+                </button>
+                <button class="btn btn-icon btn-secondary tooltip" data-tooltip="Toggle Dark Mode" onclick="toggleTheme()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <div class="toolbar">
+            <button class="btn btn-primary" id="loadPLCBtn" onclick="loadRoot()" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                Load PLC
+            </button>
+            
+            <button class="btn btn-secondary tooltip" data-tooltip="Expand All" onclick="expandAll()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="7 13 12 18 17 13"></polyline>
+                    <polyline points="7 6 12 11 17 6"></polyline>
+                </svg>
+            </button>
+            
+            <button class="btn btn-secondary tooltip" data-tooltip="Collapse All" onclick="collapseAll()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="17 11 12 6 7 11"></polyline>
+                    <polyline points="17 18 12 13 7 18"></polyline>
+                </svg>
+            </button>
+            
+            <button class="btn btn-secondary tooltip" data-tooltip="Export Tree" onclick="exportTree()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+            </button>
+        </div>
+        
+        <div class="content-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">Node Tree</div>
+                    <div class="panel-actions">
+                        <button class="btn-icon-sm btn-secondary tooltip" data-tooltip="Refresh Tree" onclick="loadRoot()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="breadcrumb" id="breadcrumb">
+                    <span class="breadcrumb-item" onclick="loadRoot()">Root</span>
+                </div>
+                
+                <div class="tree-container" id="treeContainer">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📡</div>
+                        <div class="empty-state-text">Click "Load PLC" to browse nodes</div>
+                    </div>
+                </div>
+                
+                <div class="search-box" style="margin-top: 16px; margin-bottom: 16px;">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <input type="text" class="search-input" id="searchInput" placeholder="Filter nodes and tags..." onkeyup="searchTree()">
+                </div>
+                
+                <div class="filter-dropdown" style="margin-bottom: 16px;">
+                    <button class="btn btn-secondary" onclick="toggleFilter()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                        Filter
+                    </button>
+                    <div class="filter-content" id="filterContent">
+                        <div class="filter-option">
+                            <input type="checkbox" id="showFolders" checked onchange="applyFilter()">
+                            <label for="showFolders">Show Folders</label>
+                        </div>
+                        <div class="filter-option">
+                            <input type="checkbox" id="showTags" checked onchange="applyFilter()">
+                            <label for="showTags">Show Tags</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel details-panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('details', this)">Details</button>
+                    <button class="tab" onclick="switchTab('history', this)">History</button>
+                </div>
+                
+                <div id="detailsTab" class="tab-content active">
+                    <div id="detailsContent">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🔍</div>
+                            <div class="empty-state-text">Select a tag to view details</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="historyTab" class="tab-content">
+                    <div class="history-panel">
+                        <div class="history-title">
+                            <span>Recently Viewed Tags</span>
+                            <button class="btn-icon-sm btn-secondary" onclick="clearHistory()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div id="historyList">
+                            <div class="empty-state">
+                                <div class="empty-state-text">No history yet</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Log Modal -->
+    <div id="logModal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(30,41,59,0.45);z-index:2000;align-items:center;justify-content:center;">
+        <div id="logModalWindow" style="background:white;max-width:900px;width:90vw;max-height:80vh;overflow:auto;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,0.25);padding:0;position:absolute;top:10vh;left:calc(50vw - 450px);display:flex;flex-direction:column;">
+            <div id="logModalHeader" style="cursor:move;background:#1976d2;color:white;padding:12px 18px 10px 18px;border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:18px;font-weight:600;">Application Log</span>
+                <button onclick="closeLogsModal()" style="background:none;border:none;font-size:22px;color:white;cursor:pointer;">&times;</button>
+            </div>
+            <div class="log-filter-bar">
+                <span class="log-filter-label">Filter:</span>
+                <button class="log-filter-btn active" data-level="all" onclick="filterLogs('all')">
+                    <span>All</span>
+                    <span id="count-all" style="background:rgba(0,0,0,0.2);padding:0 6px;border-radius:3px;font-size:11px;">0</span>
+                </button>
+                <button class="log-filter-btn" data-level="info" onclick="filterLogs('info')" style="border-left-color:#9ca3af;color:#6b7280;">
+                    <span>ℹ INFO</span>
+                    <span id="count-info" style="background:rgba(0,0,0,0.2);padding:0 6px;border-radius:3px;font-size:11px;">0</span>
+                </button>
+                <button class="log-filter-btn" data-level="warning" onclick="filterLogs('warning')" style="border-left-color:#fbbf24;color:#b45309;">
+                    <span>⚠ WARNING</span>
+                    <span id="count-warning" style="background:rgba(0,0,0,0.2);padding:0 6px;border-radius:3px;font-size:11px;">0</span>
+                </button>
+                <button class="log-filter-btn" data-level="error" onclick="filterLogs('error')" style="border-left-color:#ef4444;color:#dc2626;">
+                    <span>✕ ERROR</span>
+                    <span id="count-error" style="background:rgba(0,0,0,0.2);padding:0 6px;border-radius:3px;font-size:11px;">0</span>
+                </button>
+            </div>
+            <div id="logContent" style="flex:1;overflow:auto;padding:0;margin:0;border-radius:0 0 14px 14px;font-size:13px;">Loading...</div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        let activeTagNode = null;
+        let nodeStats = { folders: 0, tags: 0 };
+        let viewHistory = [];
+        let allNodes = [];
+        let autoRefreshInterval = null;
+        let currentNodeId = null;
+        let currentNodeName = null;
+        let connectionCheckInterval = null;
+        
+        function extractNodeIdNumber(nodeId) {
+            // Extract numeric ID from format like "ns=0;i=84" or "ns=3;s=..."
+            const match = nodeId.match(/;i=(\d+)(?:;|$)/);
+            if (match) {
+                return match[1];
+            }
+            return null;
+        }
+
+        // Theme Management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            showToast(`Switched to ${newTheme} mode`);
+        }
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+
+        // Copy endpoint
+        function copyEndpoint() {
+            const endpoint = document.getElementById('endpointInput').value;
+            navigator.clipboard.writeText(endpoint).then(() => {
+                showToast('Endpoint copied to clipboard!');
+            });
+        }
+
+        // Toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Connection status check
+        function checkConnection() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    const statusBadge = document.querySelector('.status-badge');
+                    const statusDot = document.querySelector('.status-dot');
+                    const statusText = document.getElementById('connectionStatus');
+                    
+                    if (data.connected) {
+                        statusBadge.classList.remove('disconnected');
+                        statusDot.classList.remove('disconnected');
+                        statusText.textContent = 'Connected';
+                        updateConnectionUI(true);
+                    } else {
+                        statusBadge.classList.add('disconnected');
+                        statusDot.classList.add('disconnected');
+                        statusText.textContent = 'Disconnected';
+                        updateConnectionUI(false);
+                    }
+                })
+                .catch(() => {
+                    const statusBadge = document.querySelector('.status-badge');
+                    const statusDot = document.querySelector('.status-dot');
+                    const statusText = document.getElementById('connectionStatus');
+                    statusBadge.classList.add('disconnected');
+                    statusDot.classList.add('disconnected');
+                    statusText.textContent = 'Disconnected';
+                    updateConnectionUI(false);
+                });
+        }
+
+        // Tab switching
+        function switchTab(tab, target = null) {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(t => t.classList.remove('active'));
+            tabContents.forEach(c => c.classList.remove('active'));
+
+            if (target instanceof Element) {
+                target.classList.add('active');
+            } else {
+                const fallback = Array.from(tabs).find(t => t.textContent.trim().toLowerCase() === tab.toLowerCase());
+                if (fallback) {
+                    fallback.classList.add('active');
+                }
+            }
+
+            const activeTabContent = document.getElementById(tab + 'Tab');
+            if (activeTabContent) {
+                activeTabContent.classList.add('active');
+            }
+        }
+
+        // Filter toggle
+        function toggleFilter() {
+            const filterContent = document.getElementById('filterContent');
+            filterContent.classList.toggle('active');
+        }
+
+        // Close filter when clicking outside
+        document.addEventListener('click', function(event) {
+            const filterDropdown = document.querySelector('.filter-dropdown');
+            if (!filterDropdown.contains(event.target)) {
+                document.getElementById('filterContent').classList.remove('active');
+            }
+        });
+
+        // Apply filter
+        function applyFilter() {
+            const showFolders = document.getElementById('showFolders').checked;
+            const showTags = document.getElementById('showTags').checked;
+            
+            document.querySelectorAll('.folder-node').forEach(node => {
+                node.style.display = showFolders ? '' : 'none';
+            });
+            
+            document.querySelectorAll('.tag-node').forEach(node => {
+                node.style.display = showTags ? '' : 'none';
+            });
+        }
+
+        // Search tree
+        function searchTree() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const nodes = document.querySelectorAll('.tree-node');
+            
+            if (searchTerm) {
+                // Expand all folders to allow browsing all tags and folders
+                expandAll();
+            }
+            
+            nodes.forEach(node => {
+                const label = node.querySelector('.node-label').textContent.toLowerCase();
+                if (label.includes(searchTerm)) {
+                    node.classList.remove('hidden');
+                    node.style.display = '';  // Show matching nodes regardless of filter
+                    node.classList.add('highlight');
+                } else {
+                    if (searchTerm) {
+                        node.classList.add('hidden');
+                        node.style.display = 'none';  // Hide non-matching
+                    } else {
+                        node.classList.remove('hidden');
+                        node.style.display = '';  // Let filter decide
+                        node.classList.remove('highlight');
+                    }
+                }
+            });
+        }
+
+        // Expand all nodes
+        function expandAll() {
+            const folderNodes = document.querySelectorAll('.folder-node');
+            folderNodes.forEach(folder => {
+                const content = folder.querySelector('.node-content');
+                const icon = folder.querySelector('.node-icon');
+                if (icon.textContent === '📁') {
+                    content.click();
+                }
+            });
+            showToast('All nodes expanded');
+        }
+
+        // Collapse all nodes
+        function collapseAll() {
+            const folderNodes = document.querySelectorAll('.folder-node');
+            folderNodes.forEach(folder => {
+                const icon = folder.querySelector('.node-icon');
+                if (icon.textContent === '📂') {
+                    const childContainer = folder.querySelector('.node-children');
+                    if (childContainer) childContainer.remove();
+                    icon.innerHTML = '📁';
+                }
+            });
+            showToast('All nodes collapsed');
+        }
+
+        // Export tree structure
+        function exportTree() {
+            const treeData = {
+                endpoint: "{{ opc_url }}",
+                stats: nodeStats,
+                timestamp: new Date().toISOString(),
+                nodes: allNodes
+            };
+            
+            const blob = new Blob([JSON.stringify(treeData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `opcua-tree-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Tree exported successfully!');
+        }
+
+        let opcEndpoint = document.getElementById('endpointInput') ? document.getElementById('endpointInput').value : "{{ opc_url }}";
+
+        function connectToOPC() {
+            const input = document.getElementById('endpointInput');
+            opcEndpoint = input.value.trim();
+            
+            if (!opcEndpoint) {
+                showToast('Please enter an endpoint URL');
+                return;
+            }
+
+            document.getElementById('connectBtn').disabled = true;
+            document.getElementById('connectBtn').textContent = 'Connecting...';
+
+            fetch('/api/connect', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ endpoint: opcEndpoint })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'OK') {
+                    localStorage.setItem('opcEndpoint', opcEndpoint);
+                    showToast('Connected successfully!');
+                    updateConnectionUI(true);
+                    checkConnection();
+                } else {
+                    showToast('Connection failed: ' + data.message);
+                    document.getElementById('connectBtn').disabled = false;
+                    document.getElementById('connectBtn').textContent = 'Connect';
+                }
+            })
+            .catch(err => {
+                showToast('Connection error: ' + err.message);
+                document.getElementById('connectBtn').disabled = false;
+                document.getElementById('connectBtn').textContent = 'Connect';
+            });
+        }
+
+        function disconnectFromOPC() {
+            document.getElementById('disconnectBtn').disabled = true;
+            document.getElementById('disconnectBtn').textContent = 'Disconnecting...';
+
+            fetch('/api/disconnect', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                showToast('Disconnected');
+                updateConnectionUI(false);
+                checkConnection();
+            })
+            .catch(err => {
+                showToast('Disconnect error: ' + err.message);
+                document.getElementById('disconnectBtn').disabled = false;
+                document.getElementById('disconnectBtn').textContent = 'Disconnect';
+            });
+        }
+
+        function updateConnectionUI(connected) {
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const loadPLCBtn = document.getElementById('loadPLCBtn');
+            const endpointInput = document.getElementById('endpointInput');
+
+            if (connected) {
+                connectBtn.style.display = 'none';
+                disconnectBtn.style.display = 'block';
+                loadPLCBtn.disabled = false;
+                endpointInput.disabled = true;
+            } else {
+                connectBtn.style.display = 'block';
+                disconnectBtn.style.display = 'none';
+                loadPLCBtn.disabled = true;
+                endpointInput.disabled = false;
+                
+                // Clear the tree when disconnected
+                const container = document.getElementById("treeContainer");
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📡</div><div class="empty-state-text">Click "Connect" to connect to OPC UA server</div></div>';
+            }
+        }
+
+        // On page load, restore endpoint from localStorage if available
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('opcEndpoint');
+            if (saved) {
+                document.getElementById('endpointInput').value = saved;
+                opcEndpoint = saved;
+            }
+            checkConnection();
+            // Check connection every 10 seconds
+            connectionCheckInterval = setInterval(checkConnection, 10000);
+        });
+
+        function loadRoot() {
+            const container = document.getElementById("treeContainer");
+            container.innerHTML = "";
+            nodeStats = { folders: 0, tags: 0 };
+            allNodes = [];
+            loadNode("ns=3;s=PLC", container, "PLC");
+            showToast('Loading PLC tree...');
+        }
+
+        function loadNode(nodeId, parentElement, nodeName = "") {
+            fetch(`/api/browse?node=${encodeURIComponent(nodeId)}&endpoint=${encodeURIComponent(opcEndpoint)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status !== "OK") {
+                        showError(data.message);
+                        return;
+                    }
+
+                    const ul = document.createElement("ul");
+
+                    data.nodes.forEach(node => {
+                        allNodes.push(node);
+                        const li = document.createElement("li");
+                        li.className = "tree-node";
+                        li.dataset.nodeId = node.id;
+                        li.dataset.nodeName = node.name;
+
+                        const nodeContent = document.createElement("div");
+                        nodeContent.className = "node-content";
+
+                        if (node.type === "folder") {
+                            nodeStats.folders++;
+                            li.classList.add("folder-node");
+                            
+                            const icon = document.createElement("span");
+                            icon.className = "node-icon";
+                            icon.innerHTML = "📁";
+                            
+                            const label = document.createElement("span");
+                            label.className = "node-label";
+                            label.textContent = node.name;
+                            
+                            nodeContent.appendChild(icon);
+                            nodeContent.appendChild(label);
+                            
+                            let expanded = false;
+                            nodeContent.onclick = function(e) {
+                                e.stopPropagation();
+                                if (!expanded) {
+                                    icon.innerHTML = "📂";
+                                    const childContainer = document.createElement("div");
+                                    childContainer.className = "node-children";
+                                    li.appendChild(childContainer);
+                                    loadNode(node.id, childContainer, node.name);
+                                    expanded = true;
+                                } else {
+                                    icon.innerHTML = "📁";
+                                    const childContainer = li.querySelector('.node-children');
+                                    if (childContainer) childContainer.remove();
+                                    expanded = false;
+                                }
+                            };
+                        } else {
+                            nodeStats.tags++;
+                            li.classList.add("tag-node");
+                            
+                            const icon = document.createElement("span");
+                            icon.className = "node-icon";
+                            icon.innerHTML = "🏷️";
+                            
+                            const label = document.createElement("span");
+                            label.className = "node-label";
+                            label.textContent = node.name;
+                            
+                            const badge = document.createElement("span");
+                            badge.className = "node-badge";
+                            badge.textContent = "TAG";
+                            
+                            nodeContent.appendChild(icon);
+                            nodeContent.appendChild(label);
+                            nodeContent.appendChild(badge);
+                            
+                            nodeContent.onclick = function(e) {
+                                e.stopPropagation();
+                                
+                                if (activeTagNode) {
+                                    activeTagNode.classList.remove('active');
+                                }
+                                
+                                li.classList.add('active');
+                                activeTagNode = li;
+                                
+                                showTagDetails(node.id, node.name);
+                                addToHistory(node.id, node.name);
+                            };
+                        }
+
+                        li.appendChild(nodeContent);
+                        ul.appendChild(li);
+                    });
+
+                    parentElement.appendChild(ul);
+                });
+        }
+
+        function showTagDetails(nodeId, name) {
+            currentNodeId = nodeId;
+            currentNodeName = name;
+            const details = document.getElementById("detailsContent");
+            details.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading"></div></div>';
+            // Switch to details tab
+            switchTab('details');
+            fetch(`/api/read?node=${encodeURIComponent(nodeId)}&endpoint=${encodeURIComponent(opcEndpoint)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "OK") {
+                        const attrs = data.attributes || {};
+                        const tagType = attrs.datatype || 'Unknown';
+                        const access = (attrs.access || []).join(', ').toUpperCase() || 'READ';
+                        
+                        // Format Node ID display
+                        const numericId = extractNodeIdNumber(nodeId);
+                        let nodeIdDisplay = nodeId;
+                        if (numericId) {
+                            nodeIdDisplay = `<strong>${numericId}</strong> <span style="font-size: 12px; color: #999;">${nodeId}</span>`;
+                        }
+                        
+                        let writeSection = '';
+                        if (attrs.access && attrs.access.includes('write')) {
+                            const isInt = attrs.datatype && attrs.datatype.includes('Int');
+                            const inputHtml = isInt
+                                ? `<input id="writeInput" type="number" class="form-input" placeholder="Enter new value...">`
+                                : `<select id="writeSelect" class="form-input">
+                                    <option value="true">True</option>
+                                    <option value="false">False</option>
+                                </select>`;
+                            writeSection = `
+                            <div class="write-section">
+                                <div class="write-section-title">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                    </svg>
+                                    Write New Value
+                                </div>
+                                <div class="input-group">
+                                    ${inputHtml}
+                                    <button id="writeButton" class="btn btn-primary" type="button">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        Write
+                                    </button>
+                                </div>
+                                <div id="writeStatus"></div>
+                            </div>
+                            `;
+                        } else {
+                            writeSection = `<div class='alert alert-info' style='margin-top:18px;'>Write not enabled for this tag.</div>`;
+                        }
+                        details.innerHTML = `
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-label">Folders</div>
+                                    <div class="stat-value">${nodeStats.folders}</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">Tags</div>
+                                    <div class="stat-value">${nodeStats.tags}</div>
+                                </div>
+                            </div>
+                            <div class="detail-row">
+                                <div class="detail-label">Current Value</div>
+                                <div class="value-display" id="tagValue">
+                                    ${attrs.value !== null && attrs.value !== undefined ? attrs.value : 'N/A'}
+                                    <div class="refresh-indicator">
+                                        <button class="btn-icon-sm btn-secondary tooltip" data-tooltip="Auto-refresh every 5s" onclick="toggleAutoRefresh()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="23 4 23 10 17 10"></polyline>
+                                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="details-grid">
+                                <div class="detail-row">
+                                    <div class="detail-label">Tag Name</div>
+                                    <div class="detail-value">${name}</div>
+                                </div>
+                                <div class="detail-row">
+                                    <div class="detail-label">Node ID</div>
+                                    <div class="detail-value code">${nodeIdDisplay}</div>
+                                </div>
+                                <div class="detail-row">
+                                    <div class="detail-label">Tag Type</div>
+                                    <div class="detail-value">${tagType}</div>
+                                </div>
+                                <div class="detail-row">
+                                    <div class="detail-label">Access</div>
+                                    <div class="detail-value">${access}</div>
+                                </div>
+                                <div class="detail-row">
+                                    <div class="detail-label">Status Code</div>
+                                    <div class="detail-value code">${attrs.status_code || 'N/A'}</div>
+                                </div>
+                                <div class="detail-row">
+                                    <div class="detail-label">Display Name</div>
+                                    <div class="detail-value">${attrs.display_name || 'N/A'}</div>
+                                </div>
+                                <div class="detail-row">
+                                    <div class="detail-label">Browse Name</div>
+                                    <div class="detail-value code">${attrs.browse_name || 'N/A'}</div>
+                                </div>
+                            </div>
+                            ${writeSection}
+                        `;
+
+                        // Attach the write handler after the details HTML is added
+                        setTimeout(() => {
+                            const writeBtn = document.getElementById('writeButton');
+                            if (writeBtn) {
+                                writeBtn.addEventListener('click', () => writeValue(nodeId, name));
+                            }
+                        }, 0);
+                    } else {
+
+                        details.innerHTML = `
+                            <div class="alert alert-error">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                                <span>${data.message}</span>
+                            </div>
+                        `;
+                    }
+                });
+        }
+
+        function toggleAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                showToast('Auto-refresh disabled');
+            } else {
+                autoRefreshInterval = setInterval(() => {
+                    if (currentNodeId) {
+                        refreshCurrentValue();
+                    }
+                }, 5000);
+                showToast('Auto-refresh enabled (5s)');
+            }
+        }
+
+        function refreshCurrentValue() {
+            if (!currentNodeId) return;
+            
+            fetch(`/api/read?node=${encodeURIComponent(currentNodeId)}&endpoint=${encodeURIComponent(opcEndpoint)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "OK") {
+                        const attrs = data.attributes || {};
+                        const newValue = attrs.value !== null && attrs.value !== undefined ? attrs.value : 'N/A';
+                        const valueDisplay = document.getElementById('tagValue');
+                        if (valueDisplay) {
+                            const currentValue = valueDisplay.textContent.trim();
+                            if (currentValue !== newValue) {
+                                valueDisplay.style.animation = 'none';
+                                setTimeout(() => {
+                                    valueDisplay.style.animation = 'pulse 0.5s ease';
+                                }, 10);
+                            }
+                            valueDisplay.firstChild.textContent = newValue;
+                        }
+                    }
+                });
+        }
+
+        function writeValue(nodeId, name) {
+            let newValue;
+            const writeInput = document.getElementById('writeInput');
+            const writeSelect = document.getElementById('writeSelect');
+            if (writeInput) {
+                newValue = writeInput.value;
+            } else if (writeSelect) {
+                newValue = writeSelect.value;
+            } else {
+                console.error('No write input found');
+                return;
+            }
+            const statusDiv = document.getElementById('writeStatus');
+            console.log('Write button clicked - nodeId:', nodeId, 'value:', newValue);
+            
+            statusDiv.innerHTML = '<div style="text-align: center; padding: 12px;"><div class="loading"></div></div>';
+            console.log('Sending write request to /api/write');
+            fetch(`/api/write?endpoint=${encodeURIComponent(opcEndpoint)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ node: nodeId, value: newValue })
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('Write response:', data);
+                if (data.status === "OK") {
+                    const tagValueEl = document.getElementById('tagValue');
+                    if (tagValueEl) {
+                        tagValueEl.firstChild.textContent = newValue;
+                    }
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span>Value written successfully!</span>
+                        </div>
+                    `;
+                    showToast('Value updated!');
+                    // Clear input
+                    if (writeInput) writeInput.value = '';
+                    setTimeout(() => {
+                        statusDiv.innerHTML = '';
+                    }, 3000);
+                } else {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-error">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="15" y1="9" x2="9" y2="15"></line>
+                                <line x1="9" y1="9" x2="15" y2="15"></line>
+                            </svg>
+                            <span>Write failed: ${data.message || 'Unknown error'}</span>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                statusDiv.innerHTML = `
+                    <div class="alert alert-error">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="15" y1="9" x2="9" y2="15"></line>
+                            <line x1="9" y1="9" x2="15" y2="15"></line>
+                        </svg>
+                        <span>Network error: ${error.message}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function addToHistory(nodeId, name) {
+            const timestamp = new Date().toLocaleTimeString();
+            const historyItem = { nodeId, name, timestamp };
+            
+            // Remove if already exists
+            viewHistory = viewHistory.filter(item => item.nodeId !== nodeId);
+            
+            // Add to beginning
+            viewHistory.unshift(historyItem);
+            
+            // Keep only last 10
+            if (viewHistory.length > 10) {
+                viewHistory = viewHistory.slice(0, 10);
+            }
+            
+            updateHistoryDisplay();
+            localStorage.setItem('opcua-history', JSON.stringify(viewHistory));
+        }
+
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            
+            if (viewHistory.length === 0) {
+                historyList.innerHTML = '<div class="empty-state"><div class="empty-state-text">No history yet</div></div>';
+                return;
+            }
+            
+            historyList.innerHTML = viewHistory.map(item => `
+                <div class="history-item" onclick="showTagDetails('${item.nodeId}', '${item.name}')">
+                    <div class="history-name">${item.name}</div>
+                    <div class="history-time">${item.timestamp}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm('Clear all history?')) {
+                viewHistory = [];
+                updateHistoryDisplay();
+                localStorage.removeItem('opcua-history');
+                showToast('History cleared');
+            }
+        }
+
+        function showError(message) {
+            const container = document.getElementById("treeContainer");
+            container.innerHTML = `
+                <div class="alert alert-error" style="margin: 20px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    <span>${message}</span>
+                </div>
+            `;
+        }
+
+        // Load history from localStorage
+        const savedHistory = localStorage.getItem('opcua-history');
+        if (savedHistory) {
+            viewHistory = JSON.parse(savedHistory);
+            updateHistoryDisplay();
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + K for search
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+            
+            // Ctrl/Cmd + R for refresh
+            if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+                e.preventDefault();
+                loadRoot();
+            }
+        });
+
+        // Show logs modal
+        function showLogsModal() {
+            document.getElementById('logModal').style.display = 'flex';
+            document.getElementById('logContent').innerHTML = '<div style="padding:16px;text-align:center;color:var(--neutral-500);">Loading...</div>';
+            fetch('/api/logs')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'OK') {
+                        window.logEntries = data.logs || [];
+                        renderLogs(window.logEntries);
+                        updateLogCounts();
+                    } else {
+                        document.getElementById('logContent').innerHTML = '<div style="padding:16px;color:var(--error-600);">Error: ' + data.message + '</div>';
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('logContent').innerHTML = '<div style="padding:16px;color:var(--error-600);">Network error: ' + err.message + '</div>';
+                });
+        }
+
+        // Render logs with color coding
+        function renderLogs(logs) {
+            const logContent = document.getElementById('logContent');
+            
+            if (!logs || logs.length === 0) {
+                logContent.innerHTML = '<div style="padding:16px;color:var(--neutral-500);">No logs available</div>';
+                return;
+            }
+            
+            logContent.innerHTML = logs.map(entry => {
+                const level = entry.level || 'INFO';
+                const levelClass = 'log-entry log-entry-' + level.toLowerCase();
+                return `<div class="${levelClass}" data-level="${level.toLowerCase()}">${escapeHtml(entry.raw)}</div>`;
+            }).join('');
+        }
+
+        // Update log counts
+        function updateLogCounts() {
+            const logs = window.logEntries || [];
+            const counts = {
+                all: logs.length,
+                info: logs.filter(l => l.level === 'INFO').length,
+                warning: logs.filter(l => l.level === 'WARNING').length,
+                error: logs.filter(l => l.level === 'ERROR').length
+            };
+            
+            document.getElementById('count-all').textContent = counts.all;
+            document.getElementById('count-info').textContent = counts.info;
+            document.getElementById('count-warning').textContent = counts.warning;
+            document.getElementById('count-error').textContent = counts.error;
+        }
+
+        // Filter logs by level
+        function filterLogs(level) {
+            // Update active button
+            document.querySelectorAll('.log-filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`.log-filter-btn[data-level="${level}"]`).classList.add('active');
+            
+            // Filter and show/hide log entries
+            const logEntries = document.querySelectorAll('.log-entry');
+            logEntries.forEach(entry => {
+                if (level === 'all' || entry.dataset.level === level) {
+                    entry.classList.remove('hidden-log');
+                } else {
+                    entry.classList.add('hidden-log');
+                }
+            });
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Close logs modal
+        function closeLogsModal() {
+            document.getElementById('logModal').style.display = 'none';
+        }
+
+        // Make log modal draggable
+        (function() {
+            let drag = false, offsetX = 0, offsetY = 0;
+            const modal = document.getElementById('logModalWindow');
+            const header = document.getElementById('logModalHeader');
+            
+            if (header) {
+                header.onmousedown = function(e) {
+                    drag = true;
+                    offsetX = e.clientX - modal.offsetLeft;
+                    offsetY = e.clientY - modal.offsetTop;
+                    document.body.style.userSelect = 'none';
+                };
+                
+                document.onmousemove = function(e) {
+                    if (drag) {
+                        let x = e.clientX - offsetX;
+                        let y = e.clientY - offsetY;
+                        // Keep modal within viewport
+                        x = Math.max(0, Math.min(window.innerWidth - modal.offsetWidth, x));
+                        y = Math.max(0, Math.min(window.innerHeight - modal.offsetHeight, y));
+                        modal.style.left = x + 'px';
+                        modal.style.top = y + 'px';
+                    }
+                };
+                
+                document.onmouseup = function() {
+                    drag = false;
+                    document.body.style.userSelect = '';
+                };
+            }
+        })();
+    </script>
+</body>
+</html>
