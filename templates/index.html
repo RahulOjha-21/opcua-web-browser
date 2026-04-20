@@ -259,6 +259,8 @@
             border-radius: 16px;
             padding: 24px;
             box-shadow: var(--shadow-lg);
+            border: 1px solid var(--neutral-200);
+            transition: all 0.2s ease;
         }
         
         [data-theme="dark"] .panel {
@@ -1032,6 +1034,201 @@
             background: var(--neutral-100) !important;
             color: var(--neutral-700) !important;
         }
+
+        /* ============================= */
+        /* 🔥 RESPONSIVE UPGRADE (FINAL) */
+        /* ============================= */
+
+/* Improve base grid */
+.content-grid {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 20px;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .details-panel {
+        position: static;
+    }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+
+    body {
+        padding: 8px;
+    }
+
+    .main-container {
+        width: 100%;
+    }
+
+    /* Header */
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .header-left {
+        width: 100%;
+    }
+
+    .header-left h1 {
+        font-size: 20px;
+    }
+
+    .header-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* Endpoint form */
+    #endpointForm {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    #endpointInput {
+        min-width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    #endpointForm button {
+        width: 100%;
+    }
+
+    /* Toolbar */
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+    }
+
+    .toolbar .btn {
+        width: 100%;
+    }
+
+    /* Panels */
+    .panel {
+        padding: 14px;
+    }
+
+    /* Tree */
+    .tree-container {
+        max-height: 300px;
+    }
+
+    .node-label {
+        font-size: 15px;
+    }
+
+    .node-children {
+        margin-left: 16px;
+    }
+
+    /* Search */
+    .search-box {
+        width: 100%;
+    }
+
+    /* Details */
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .value-display {
+        font-size: 22px;
+        padding: 16px;
+    }
+
+    /* Inputs */
+    .input-group {
+        flex-direction: column;
+    }
+
+    /* Buttons */
+    .btn {
+        width: 100%;
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    /* Modal */
+    #logModalWindow {
+        width: 95vw !important;
+        left: 2.5vw !important;
+        max-height: 85vh;
+    }
+
+    /* Toast */
+    .toast {
+        right: 10px;
+        left: 10px;
+        width: auto;
+    }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+    .header-left h1 {
+        font-size: 18px;
+    }
+
+    .btn {
+        font-size: 12px;
+        padding: 8px;
+    }
+
+    .value-display {
+        font-size: 18px;
+    }
+}
+
+/* Touch improvements */
+button, .node-content {
+    touch-action: manipulation;
+}
+
+/* Minimum tap size */
+.btn, .node-content {
+    min-height: 44px;
+}
+
+/* Prevent overflow issues */
+.panel,
+.header,
+.toolbar {
+    overflow: hidden;
+}
+
+/* Better scrolling on mobile */
+.tree-container {
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Extra bottom spacing */
+body {
+    padding-bottom: 60px;
+}
+
+mark {
+    background: #fde68a;
+    padding: 0 2px;
+    border-radius: 3px;
+}
+
     </style>
 </head>
 <body>
@@ -1371,33 +1568,87 @@
 
         // Search tree
         function searchTree() {
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            const nodes = document.querySelectorAll('.tree-node');
-            
-            if (searchTerm) {
-                // Expand all folders to allow browsing all tags and folders
-                expandAll();
-            }
-            
-            nodes.forEach(node => {
-                const label = node.querySelector('.node-label').textContent.toLowerCase();
-                if (label.includes(searchTerm)) {
-                    node.classList.remove('hidden');
-                    node.style.display = '';  // Show matching nodes regardless of filter
-                    node.classList.add('highlight');
-                } else {
-                    if (searchTerm) {
-                        node.classList.add('hidden');
-                        node.style.display = 'none';  // Hide non-matching
-                    } else {
-                        node.classList.remove('hidden');
-                        node.style.display = '';  // Let filter decide
-                        node.classList.remove('highlight');
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const nodes = document.querySelectorAll('.tree-node');
+    let matchCount = 0;
+
+    nodes.forEach(node => {
+        const labelEl = node.querySelector('.node-label');
+        const text = labelEl.textContent.toLowerCase();
+
+        const isMatch = text.includes(searchTerm) || fuzzyMatch(text, searchTerm);
+
+        if (searchTerm && isMatch) {
+            matchCount++;
+
+            // Show this node
+            node.style.display = '';
+            node.classList.remove('hidden');
+
+            // Highlight text
+            highlightText(labelEl, searchTerm);
+
+            // 🔥 IMPORTANT: Expand all parent folders
+            let parent = node.parentElement;
+            while (parent) {
+                if (parent.classList && parent.classList.contains('node-children')) {
+                    const folderNode = parent.parentElement;
+                    const icon = folderNode.querySelector('.node-icon');
+
+                    // Expand if collapsed
+                    if (icon && icon.textContent === '📁') {
+                        const content = folderNode.querySelector('.node-content');
+                        content.click(); // simulate click to expand
                     }
+
+                    folderNode.style.display = '';
                 }
-            });
+                parent = parent.parentElement;
+            }
+
+        } else if (searchTerm) {
+            node.style.display = 'none';
+        } else {
+            // Reset
+            node.style.display = '';
+            labelEl.innerHTML = labelEl.textContent;
+        }
+    });
+
+    showSearchCount(matchCount);
+}
+
+        function fuzzyMatch(text, search) {
+            let t = 0, s = 0;
+            while (t < text.length && s < search.length) {
+                if (text[t] === search[s]) s++;
+                t++;
+            }
+            return s === search.length;
         }
 
+function highlightText(element, term) {
+    if (!term) return;
+
+    const text = element.textContent;
+    const regex = new RegExp(`(${term})`, 'gi');
+    element.innerHTML = text.replace(regex, '<mark>$1</mark>');
+}
+
+function showSearchCount(count) {
+    let counter = document.getElementById('searchCount');
+
+    if (!counter) {
+        counter = document.createElement('div');
+        counter.id = 'searchCount';
+        counter.style.fontSize = '12px';
+        counter.style.marginTop = '6px';
+
+        document.getElementById('searchInput').parentNode.appendChild(counter);
+    }
+
+    counter.textContent = count > 0 ? `${count} matches found` : '';
+}
         // Expand all nodes
         function expandAll() {
             const folderNodes = document.querySelectorAll('.folder-node');
